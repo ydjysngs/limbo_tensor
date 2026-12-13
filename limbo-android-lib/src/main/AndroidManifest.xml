@@ -41,6 +41,16 @@
             android:name="com.max2idea.android.limbo.main.LimboSettingsManager"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|screenSize|smallestScreenSize"
             android:label="Settings" />
+
+        <!-- 新增：App 内 VNC 显示 -->
+        <activity
+            android:name="com.max2idea.android.limbo.vnc.VncDisplayActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize"
+            android:exported="false"
+            android:label="VM Display"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
+            android:windowSoftInputMode="adjustResize" />
+
         <service
             android:name="com.max2idea.android.limbo.machine.MachineService"
             android:enabled="true"

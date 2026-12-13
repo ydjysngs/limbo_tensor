@@ -82,6 +82,7 @@ import com.max2idea.android.limbo.network.NetworkUtils;
 import com.max2idea.android.limbo.toast.ToastUtils;
 import com.max2idea.android.limbo.ui.SpinnerAdapter;
 import com.max2idea.android.limbo.updates.UpdateChecker;
+import com.max2idea.android.limbo.vnc.VncDisplayActivity;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -1585,22 +1586,9 @@ public class LimboActivity extends AppCompatActivity
      * via the service. We do this since we don't have a built-in VNC client anymore.
      */
     public void startVNC() {
-        if (LimboSettingsManager.getEnableExternalVNC(this)) {
-            // VNC external connections
-            LimboActivityCommon.promptVNCServer(this,
-                    getString(R.string.ExternalVNCEnabledWarning), viewListener);
-        } else if (!LimboSettingsManager.getVNCEnablePassword(this)) {
-            // VNC Password is not enabled
-            LimboActivityCommon.promptVNCServer(this,
-                    getString(R.string.VNCPasswordNotEnabledWarning), viewListener);
-        } else if (LimboSettingsManager.getVNCEnablePassword(this)
-                && LimboSettingsManager.getVNCPass(this) == null) {
-            // VNC Password is missing
-            ToastUtils.toastShort(this, getString(R.string.VNCPasswordMissing));
-        } else {
-            notifyAction(MachineAction.START_VM, null);
-        }
-    }
+    notifyAction(MachineAction.START_VM, null);
+    startActivity(new Intent(LimboActivity.this, VncDisplayActivity.class));
+}
 
     private boolean validateFiles() {
         return FileUtils.fileValid(getMachine().getHdaImagePath())

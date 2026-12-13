@@ -224,7 +224,7 @@ private String getQemuLibrary() {
             //Allow monitor console though it's only supported for VNC, SDL for android doesn't support
             // more than 1 window
             paramsList.add("-display");
-            paramsList.add("vnc=:0");
+            paramsList.add("vnc=127.0.0.1:0");
 
         } else {
             //XXX: monitor, serial, and parallel display crashes cause SDL doesn't support more than 1 window
