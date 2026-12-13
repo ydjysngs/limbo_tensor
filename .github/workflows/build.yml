@@ -1,5 +1,3 @@
-# 放到 fork 仓库根目录的 .github/workflows/build.yml
-# 需要把 README 里的“提取官方 APK 资源”步骤放在构建之前；这里已经自动做了。
 name: build-limbo-pkvm-next
 
 on:
@@ -17,32 +15,47 @@ jobs:
           distribution: temurin
           java-version: '11'
 
-      - name: Install SDK 29 / build-tools 29.0.3
-        run: |
-          SDKMANAGER=$(ls "$ANDROID_SDK_ROOT"/cmdline-tools/*/bin/sdkmanager | head -1)
-          yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" "platforms;android-29" "build-tools;29.0.3" "platform-tools"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Extract native libs + assets from official APK
+      - name: Install SDK 29 and build-tools 29.0.3
         run: |
-          curl -L --retry 3 -o limbo.apk \
+          set -x
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-29" "build-tools;29.0.3" "platform-tools"
+          ls "$ANDROID_SDK_ROOT/platforms"
+          ls "$ANDROID_SDK_ROOT/build-tools"
+
+      - name: Fetch prebuilt QEMU libs and assets from official APK
+        run: |
+          set -x
+          curl -fL --retry 3 -o limbo.apk \
             https://github.com/wasdwasd0105/limbo_tensor/releases/download/v0.5.0/limbo-kvm-release-0.5.0.apk
+          unzip -l limbo.apk | grep -E 'assets/|lib/arm64' | head -60
           unzip -q limbo.apk 'lib/*' 'assets/*' -d extracted
           mkdir -p limbo-android-arm/src/main/jniLibs/arm64-v8a
-          cp -v extracted/lib/arm64-v8a/*.so limbo-android-arm/src/main/jniLibs/arm64-v8a/ || true
+          if [ -d extracted/lib/arm64-v8a ]; then
+            cp -v extracted/lib/arm64-v8a/*.so limbo-android-arm/src/main/jniLibs/arm64-v8a/
+          fi
           mkdir -p limbo-android-lib/src/main/assets
-          cp -rv extracted/assets/* limbo-android-lib/src/main/assets/ || true
-          find extracted -type f | head -50
+          if [ -d extracted/assets ]; then
+            cp -rv extracted/assets/* limbo-android-lib/src/main/assets/
+          fi
+          find limbo-android-lib/src/main/assets -maxdepth 3 -type f | head -40
+          find limbo-android-arm/src/main/jniLibs -type f | head -40
 
       - name: Build debug APK
         run: |
-          curl -L --retry 3 -o gradle.zip https://services.gradle.org/distributions/gradle-6.7.1-bin.zip
+          set -x
+          curl -fL --retry 3 -o gradle.zip https://services.gradle.org/distributions/gradle-6.7.1-bin.zip
           unzip -q gradle.zip
           sed -i 's/jcenter()/mavenCentral()/g' build.gradle
           echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
           ./gradle-6.7.1/bin/gradle assembleDebug --no-daemon --stacktrace
 
       - uses: actions/upload-artifact@v4
+        if: success()
         with:
           name: limbo-pkvm-next-debug-apk
           path: '**/build/outputs/apk/debug/*.apk'
+          if-no-files-found: warn
